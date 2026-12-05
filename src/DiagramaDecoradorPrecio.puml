@@ -1,0 +1,36 @@
+@startuml
+interface IPrecioReserva {
+  +Calcular() : decimal
+}
+
+class PrecioBaseSala {
+  -sala : Sala
+  -horas : int
+  +Calcular() : decimal
+}
+
+abstract class DecoradorPrecioReserva {
+  #interno : IPrecioReserva
+  +Calcular() : decimal
+}
+
+class DescuentoDuracion
+class DescuentoCliente
+class CargoCatering
+class CargoProyector
+class RecargoFinDeSemana
+class RecargoFeriado
+class ImpuestoIva
+
+IPrecioReserva <|.. PrecioBaseSala
+IPrecioReserva <|.. DecoradorPrecioReserva
+IPrecioReserva o-- DecoradorPrecioReserva : interno
+
+DecoradorPrecioReserva <|-- DescuentoDuracion
+DecoradorPrecioReserva <|-- DescuentoCliente
+DecoradorPrecioReserva <|-- CargoCatering
+DecoradorPrecioReserva <|-- CargoProyector
+DecoradorPrecioReserva <|-- RecargoFinDeSemana
+DecoradorPrecioReserva <|-- RecargoFeriado
+DecoradorPrecioReserva <|-- ImpuestoIva
+@enduml
