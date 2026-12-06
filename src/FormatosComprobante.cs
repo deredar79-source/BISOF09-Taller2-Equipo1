@@ -129,3 +129,23 @@ internal sealed class FormatoDesconocido : IFormatoComprobante
     public string GenerarReporte(DateTime fecha, int cantidad, decimal totalDia) => MensajeError;
     public string ObtenerExtension() => ".txt";
 }
+
+public static class FabricaDeFormatos
+{
+    public static IFormatoComprobante Crear(string? texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            throw new ArgumentException($"Formato de comprobante desconocido: '{texto}'", nameof(texto));
+        }
+
+        return texto.Trim().ToUpperInvariant() switch
+        {
+            "TEXTO" => new FormatoTexto(),
+            "HTML" => new FormatoHtml(),
+            "JSON" => new FormatoJson(),
+            "XML" => new FormatoXml(),
+            _ => throw new ArgumentException($"Formato de comprobante desconocido: '{texto}'", nameof(texto))
+        };
+    }
+}

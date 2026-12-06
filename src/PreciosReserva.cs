@@ -28,6 +28,9 @@ public abstract class DecoradorPrecioReserva : IPrecioReserva
         this.interno = interno;
     }
 
+    protected static decimal AplicarDescuento(decimal monto, decimal porcentaje) =>
+        monto - (monto * porcentaje);
+
     public abstract decimal Calcular();
 }
 
@@ -45,14 +48,20 @@ public sealed class DescuentoDuracion : DecoradorPrecioReserva
     public override decimal Calcular()
     {
         decimal monto = interno.Calcular();
-        if (horas >= 8) return monto - (monto * DescuentoOchoHoras);
-        if (horas >= 4) return monto - (monto * DescuentoCuatroHoras);
+        if (horas >= 8) return AplicarDescuento(monto, DescuentoOchoHoras);
+        if (horas >= 4) return AplicarDescuento(monto, DescuentoCuatroHoras);
         return monto;
     }
 }
 
 public sealed class DescuentoCliente : DecoradorPrecioReserva
 {
+    private const decimal DescuentoCorporativo = 0.12m;
+    private const decimal DescuentoExtraCorporativo = 0.03m;
+    private const decimal DescuentoEstudiantil = 0.20m;
+    private const string TipoCorporativo = "CORPORATIVO";
+    private const string TipoEstudiantil = "ESTUDIANTIL";
+
     private readonly Cliente cliente;
     private readonly Sala sala;
     private readonly DateTime fecha;
@@ -71,23 +80,23 @@ public sealed class DescuentoCliente : DecoradorPrecioReserva
     {
         decimal monto = interno.Calcular();
 
-        if (cliente.Tipo == "CORPORATIVO")
+        if (cliente.Tipo == TipoCorporativo)
         {
-            monto -= monto * 0.12m;
+            monto = AplicarDescuento(monto, DescuentoCorporativo);
             if (horas >= 8 && sala.Capacidad >= 100)
             {
-                monto -= monto * 0.03m;
+                monto = AplicarDescuento(monto, DescuentoExtraCorporativo);
             }
             return monto;
         }
 
-        if (cliente.Tipo == "ESTUDIANTIL" &&
+        if (cliente.Tipo == TipoEstudiantil &&
             horas >= 4 &&
             fecha.DayOfWeek != DayOfWeek.Saturday &&
             fecha.DayOfWeek != DayOfWeek.Sunday &&
             sala.Capacidad <= 30)
         {
-            monto -= monto * 0.20m;
+            monto = AplicarDescuento(monto, DescuentoEstudiantil);
         }
 
         return monto;
@@ -114,6 +123,7 @@ public sealed class CargoCatering : DecoradorPrecioReserva
 
 public sealed class CargoProyector : DecoradorPrecioReserva
 {
+    private const string TipoCorporativo = "CORPORATIVO";
     private readonly bool conProyector;
     private readonly string tipoCliente;
     private readonly int horas;
@@ -129,7 +139,7 @@ public sealed class CargoProyector : DecoradorPrecioReserva
     {
         decimal monto = interno.Calcular();
         if (!conProyector) return monto;
-        if (tipoCliente == "CORPORATIVO" && horas >= 4) return monto;
+        if (tipoCliente == TipoCorporativo && horas >= 4) return monto;
         return monto + 15000m;
     }
 }
@@ -173,11 +183,13 @@ public sealed class RecargoFeriado : DecoradorPrecioReserva
 
 public sealed class ImpuestoIva : DecoradorPrecioReserva
 {
+    private const decimal TasaIva = 0.13m;
+
     public ImpuestoIva(IPrecioReserva interno) : base(interno) { }
 
     public override decimal Calcular()
     {
         decimal subtotal = interno.Calcular();
-        return subtotal + (subtotal * 0.13m);
+        return subtotal + (subtotal * TasaIva);
     }
 }
