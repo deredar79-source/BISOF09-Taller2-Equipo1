@@ -33,6 +33,8 @@ public abstract class DecoradorPrecioReserva : IPrecioReserva
 
 public sealed class DescuentoDuracion : DecoradorPrecioReserva
 {
+    private const decimal DescuentoOchoHoras = 0.15m;
+    private const decimal DescuentoCuatroHoras = 0.10m;
     private readonly int horas;
 
     public DescuentoDuracion(IPrecioReserva interno, int horas) : base(interno)
@@ -43,8 +45,8 @@ public sealed class DescuentoDuracion : DecoradorPrecioReserva
     public override decimal Calcular()
     {
         decimal monto = interno.Calcular();
-        if (horas >= 8) return monto - (monto * 0.15m);
-        if (horas >= 4) return monto - (monto * 0.10m);
+        if (horas >= 8) return monto - (monto * DescuentoOchoHoras);
+        if (horas >= 4) return monto - (monto * DescuentoCuatroHoras);
         return monto;
     }
 }
