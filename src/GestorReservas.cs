@@ -7,9 +7,26 @@ public class GestorReservas
     public static List<Reserva> Reservas = new List<Reserva>();
     public static int SiguienteId = 1;
 
+    private const string TipoCorporativo = "CORPORATIVO";
+    private const string TipoEstudiantil = "ESTUDIANTIL";
+    private const string EstadoConfirmada = "CONFIRMADA";
+
     private readonly IReadOnlyDictionary<string, IFormatoComprobante> formatosComprobante;
     private readonly IFormatoComprobante formatoDesconocido = new FormatoDesconocido();
     private readonly List<IObservadorReserva> observadores = new List<IObservadorReserva>();
+
+    public GestorReservas()
+        : this(
+            new IFormatoComprobante[]
+            {
+                FabricaDeFormatos.Crear("TEXTO"),
+                FabricaDeFormatos.Crear("HTML"),
+                FabricaDeFormatos.Crear("JSON"),
+                FabricaDeFormatos.Crear("XML")
+            },
+            new IObservadorReserva[] { new ObservadorArchivoCsv(), new ObservadorComprobanteDisco() })
+    {
+    }
 
     public GestorReservas(IEnumerable<IFormatoComprobante> formatos)
         : this(formatos, new IObservadorReserva[] { new ObservadorArchivoCsv(), new ObservadorComprobanteDisco() })
@@ -24,15 +41,34 @@ public class GestorReservas
 
     public void Suscribir(IObservadorReserva observador) => observadores.Add(observador);
 
-    private IFormatoComprobante ObtenerFormato(string formatoComprobante) =>
-        formatosComprobante.GetValueOrDefault(formatoComprobante, formatoDesconocido);
+    private IFormatoComprobante ObtenerFormato(string formatoComprobante)
+    {
+        if (string.IsNullOrWhiteSpace(formatoComprobante))
+        {
+            return formatoDesconocido;
+        }
+
+        if (formatosComprobante.TryGetValue(formatoComprobante, out var formatoRegistrado))
+        {
+            return formatoRegistrado;
+        }
+
+        try
+        {
+            return FabricaDeFormatos.Crear(formatoComprobante);
+        }
+        catch (ArgumentException)
+        {
+            return formatoDesconocido;
+        }
+    }
 
     public void CargarDatosIniciales()
     {
         Clientes.Add(new Cliente { Id = 1, Nombre = "Ana Vargas", Tipo = "REGULAR", Correo = "ana@correo.cr" });
-        Clientes.Add(new Cliente { Id = 2, Nombre = "Constructora del Este", Tipo = "CORPORATIVO", Correo = "info@cde.cr" });
-        Clientes.Add(new Cliente { Id = 3, Nombre = "Diego Mora", Tipo = "ESTUDIANTIL", Correo = "diego@correo.cr" });
-        Clientes.Add(new Cliente { Id = 4, Nombre = "Hotel La Colina", Tipo = "CORPORATIVO", Correo = "eventos@lacolina.cr" });
+        Clientes.Add(new Cliente { Id = 2, Nombre = "Constructora del Este", Tipo = TipoCorporativo, Correo = "info@cde.cr" });
+        Clientes.Add(new Cliente { Id = 3, Nombre = "Diego Mora", Tipo = TipoEstudiantil, Correo = "diego@correo.cr" });
+        Clientes.Add(new Cliente { Id = 4, Nombre = "Hotel La Colina", Tipo = TipoCorporativo, Correo = "eventos@lacolina.cr" });
 
         Salas.Add(new Sala { Id = 1, Nombre = "Sala Pequena", Capacidad = 20, TarifaHora = 12000m });
         Salas.Add(new Sala { Id = 2, Nombre = "Sala Mediana", Capacidad = 60, TarifaHora = 28000m });
@@ -69,7 +105,7 @@ public class GestorReservas
             Subtotal = Math.Round(subtotal, 2),
             Impuesto = Math.Round(impuesto, 2),
             Total = Math.Round(total, 2),
-            Estado = "CONFIRMADA"
+            Estado = EstadoConfirmada
         };
         Reservas.Add(reserva);
 
@@ -96,7 +132,7 @@ public class GestorReservas
         bool hayChoque = Reservas.Any(r =>
             r.SalaId == salaId &&
             r.Fecha.Date == fecha.Date &&
-            r.Estado == "CONFIRMADA" &&
+            r.Estado == EstadoConfirmada &&
             horaInicio < (r.HoraInicio + r.Horas) &&
             r.HoraInicio < finNueva);
 
@@ -137,7 +173,7 @@ public class GestorReservas
 
     public string ReporteDelDia(DateTime fecha, string formatoComprobante)
     {
-        var delDia = Reservas.Where(r => r.Fecha.Date == fecha.Date && r.Estado == "CONFIRMADA").ToList();
+        var delDia = Reservas.Where(r => r.Fecha.Date == fecha.Date && r.Estado == EstadoConfirmada).ToList();
         decimal totalDia = delDia.Sum(r => r.Total);
         return ObtenerFormato(formatoComprobante).GenerarReporte(fecha, delDia.Count, totalDia);
     }

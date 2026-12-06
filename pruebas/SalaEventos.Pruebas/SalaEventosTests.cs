@@ -164,4 +164,71 @@ public class SalaEventosTests
         Assert.Equal("ERROR: la sala ya esta reservada en ese horario", rechazo);
         Assert.Single(mock.ReservasCreadas);
     }
+
+    [Fact]
+    public void Factory_TextoValido_DevuelveFormatoTexto()
+    {
+        // Arrange
+        string tipoFormato = "TEXTO";
+
+        // Act
+        IFormatoComprobante formato = FabricaDeFormatos.Crear(tipoFormato);
+
+        // Assert
+        Assert.IsType<FormatoTexto>(formato);
+    }
+
+    [Fact]
+    public void Factory_XmlValido_DevuelveFormatoXml()
+    {
+        // Arrange
+        string tipoFormato = "XML";
+
+        // Act
+        IFormatoComprobante formato = FabricaDeFormatos.Crear(tipoFormato);
+
+        // Assert
+        Assert.IsType<FormatoXml>(formato);
+    }
+
+    [Fact]
+    public void Factory_TextoDesconocido_LanzaArgumentException()
+    {
+        // Arrange
+        string tipoFormato = "PDF";
+
+        // Act & Assert
+        Assert.Throws<ArgumentException>(() => FabricaDeFormatos.Crear(tipoFormato));
+    }
+
+    [Fact]
+    public void Validacion_HoraInicioFueraDeHorario_DevuelveMensajeDeError()
+    {
+        // Arrange
+        var mock = new MockObservador();
+        var gestor = CrearGestorLimpio(mock);
+        DateTime martes = ProximoDiaDeSemana(DayOfWeek.Tuesday);
+
+        // Act
+        string resultado = gestor.CrearReserva(1, 1, martes, 21, 1, false, false, "TEXTO");
+
+        // Assert
+        Assert.Equal("ERROR: hora de inicio fuera del horario", resultado);
+    }
+
+    [Fact]
+    public void Validacion_SalaOcupadaEnMismoHorario_DevuelveMensajeDeError()
+    {
+        // Arrange
+        var mock = new MockObservador();
+        var gestor = CrearGestorLimpio(mock);
+        DateTime martes = ProximoDiaDeSemana(DayOfWeek.Tuesday);
+        gestor.CrearReserva(1, 1, martes, 9, 3, false, false, "TEXTO");
+
+        // Act
+        string resultado = gestor.CrearReserva(2, 1, martes, 10, 2, false, false, "TEXTO");
+
+        // Assert
+        Assert.Equal("ERROR: la sala ya esta reservada en ese horario", resultado);
+    }
 }
