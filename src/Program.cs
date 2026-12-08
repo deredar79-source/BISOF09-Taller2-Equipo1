@@ -8,13 +8,7 @@ public class Program
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = new System.Globalization.CultureInfo("es-CR");
         System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new System.Globalization.CultureInfo("es-CR");
 
-        GestorReservas gestor = new GestorReservas(new IFormatoComprobante[]
-        {
-            new FormatoTexto(),
-            new FormatoHtml(),
-            new FormatoJson(),
-            new FormatoXml()
-        });
+        GestorReservas gestor = new GestorReservas();
         gestor.CargarDatosIniciales();
 
         DateTime martes = ProximoDiaDeSemana(DayOfWeek.Tuesday);
